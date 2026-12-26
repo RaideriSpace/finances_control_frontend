@@ -7,7 +7,7 @@ import { DashboardResumo } from "@/app/lib/types/dashboard.type";
 import { Transacao } from "@/app/lib/types/transacao.type";
 import { formatarData, formatarMoeda } from "@/app/lib/format";
 import { agruparCategorias } from "@/app/lib/finance/categorias";
-import { mesDe, rotuloMes, somarMeses, transacoesDaSemana } from "@/app/lib/finance/data-local";
+import { inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas, transacoesDaSemana } from "@/app/lib/finance/data-local";
 import { DashboardService } from "@/app/lib/api/dashboard.service";
 import { CARTAO_LABELS, CARTAO_BORDER_CLASSES } from "@/app/lib/finance/contas";
 import { DashboardCards } from "./DashboardCards";
@@ -46,8 +46,24 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 		}
 	}
 
-	const categoriasSemana = useMemo(() => agruparCategorias(transacoesDaSemana(transacoes, new Date())), [transacoes]);
+	// Categorias da semana navega entre semanas no cliente: a home já carrega
+	// todas as transações (listarTodas), então é só refiltrar por semana —
+	// agruparCategorias já exclui Fatura/Faturas antes do corte em 5.
+	// Não navega para o futuro.
+	const [inicioSemana, setInicioSemana] = useState(() => inicioDaSemana(new Date()));
+	const podeAvancarSemana = inicioSemana < inicioDaSemana(new Date());
+	const categoriasSemana = useMemo(
+		() => agruparCategorias(transacoesDaSemana(transacoes, inicioSemana)),
+		[transacoes, inicioSemana],
+	);
 	const maiorCategoriaSemana = categoriasSemana[0]?.valor ?? 1;
+
+	function navegarSemana(delta: number) {
+		setInicioSemana((atual) => {
+			const nova = somarSemanas(atual, delta);
+			return nova > inicioDaSemana(new Date()) ? atual : nova;
+		});
+	}
 
 	return (
 		<main id="main-content" className="min-h-screen bg-gradient-to-b from-dark-ex-dark to-dark px-s pb-xxxl pt-l text-white sm:px-l">
@@ -117,10 +133,29 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 
 						<div className="mb-m mt-l flex items-end justify-between border-t border-dark-light pt-m">
 							<div>
-								<p className="text-xs font-bold uppercase tracking-widest text-primary-ex-light">Semana atual</p>
+								<p className="text-xs font-bold uppercase tracking-widest text-primary-ex-light">
+									{podeAvancarSemana ? "Semana" : "Semana atual"}
+								</p>
 								<h2 className="mt-xs text-xl font-bold">Categorias da semana</h2>
 							</div>
-							<span className="text-xs text-auxiliary2-light">Reinicia todo domingo</span>
+							<div className="flex items-center gap-xs">
+								<button
+									type="button"
+									aria-label="Semana anterior"
+									onClick={() => navegarSemana(-1)}
+									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
+									<IoChevronBack />
+								</button>
+								<span className="min-w-[10rem] text-center text-xs text-auxiliary2-light">{rotuloSemana(inicioSemana)}</span>
+								<button
+									type="button"
+									aria-label="Próxima semana"
+									disabled={!podeAvancarSemana}
+									onClick={() => navegarSemana(1)}
+									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
+									<IoChevronForward />
+								</button>
+							</div>
 						</div>
 						<div className="space-y-s">
 							{categoriasSemana.length === 0 ?

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mesDe, rotuloMes, somarMeses } from "./data-local";
+import { inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas } from "./data-local";
 
 describe("mesDe", () => {
 	it("formata ano-mês com zero à esquerda", () => {
@@ -23,5 +23,30 @@ describe("somarMeses", () => {
 describe("rotuloMes", () => {
 	it("rotula em pt-BR", () => {
 		expect(rotuloMes("2026-12")).toBe("dezembro de 2026");
+	});
+});
+
+describe("somarSemanas", () => {
+	it("navega para a semana anterior e a próxima, sempre no domingo", () => {
+		// 26/12/2026 é sábado; a semana dela começa domingo 20/12/2026.
+		expect(somarSemanas(new Date(2026, 11, 26), -1)).toEqual(new Date(2026, 11, 13));
+		expect(somarSemanas(new Date(2026, 11, 26), 1)).toEqual(new Date(2026, 11, 27));
+	});
+
+	it("vira mês e ano", () => {
+		expect(somarSemanas(new Date(2026, 11, 27), 1)).toEqual(new Date(2027, 0, 3));
+		expect(somarSemanas(new Date(2027, 0, 3), -1)).toEqual(new Date(2026, 11, 27));
+	});
+});
+
+describe("rotuloSemana", () => {
+	it("rotula semana dentro do mesmo mês", () => {
+		expect(rotuloSemana(new Date(2026, 11, 26))).toBe("20–26 de dezembro de 2026");
+	});
+
+	it("rotula semana que vira mês/ano com as duas datas completas", () => {
+		expect(rotuloSemana(inicioDaSemana(new Date(2026, 11, 30)))).toBe(
+			"27 de dezembro de 2026 – 2 de janeiro de 2027",
+		);
 	});
 });

@@ -45,3 +45,22 @@ export function somarMeses(mes: string, delta: number): string {
 export function rotuloMes(mes: string): string {
 	return new Date(`${mes}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 }
+
+/** Domingo da semana `delta` semanas depois da semana de `referencia` (negativo volta). */
+export function somarSemanas(referencia: Date, delta: number): Date {
+	const inicio = inicioDaSemana(referencia);
+	return new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + delta * 7);
+}
+
+/** Rótulo da semana (domingo–sábado) de `referencia`, ex.: "20–26 de dezembro de 2026". */
+export function rotuloSemana(referencia: Date): string {
+	const inicio = inicioDaSemana(referencia);
+	const fim = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + 6);
+	const diaMesAno = (data: Date) =>
+		data.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+	if (inicio.getMonth() === fim.getMonth() && inicio.getFullYear() === fim.getFullYear()) {
+		const mesAno = inicio.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+		return `${inicio.getDate()}–${fim.getDate()} de ${mesAno}`;
+	}
+	return `${diaMesAno(inicio)} – ${diaMesAno(fim)}`;
+}

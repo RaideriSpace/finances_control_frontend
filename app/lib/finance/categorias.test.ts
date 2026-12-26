@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { Transacao } from "../types/transacao.type";
+import { agruparCategorias } from "./categorias";
+
+function transacao(overrides: Partial<Transacao>): Transacao {
+	return {
+		id: "id",
+		compra: "compra",
+		acao: "compra",
+		classificacao_1: "Casa",
+		classificacao_2: null,
+		cartao: "nubank",
+		tipo: "debito",
+		parcelamento: 1,
+		parcela: 1,
+		valor: 0,
+		data_inicio: "2026-12-20",
+		data_fim: "2026-12-20",
+		local: null,
+		data_pagamento: "2026-12-20",
+		...overrides,
+	};
+}
+
+describe("agruparCategorias", () => {
+	it("oculta Fatura/Faturas antes do corte, deixando a próxima categoria entrar", () => {
+		const resultado = agruparCategorias([
+			transacao({ classificacao_1: "Fatura", acao: "pagamento", valor: 1000 }),
+			transacao({ classificacao_1: "Faturas", acao: "pagamento", valor: 900 }),
+			transacao({ classificacao_1: "Casa", valor: 100 }),
+			transacao({ classificacao_1: "Mercado", valor: 90 }),
+			transacao({ classificacao_1: "Transporte", valor: 80 }),
+			transacao({ classificacao_1: "Lazer", valor: 70 }),
+			transacao({ classificacao_1: "Saúde", valor: 60 }),
+		]);
+
+		expect(resultado.map((c) => c.nome)).toEqual(["Casa", "Mercado", "Transporte", "Lazer", "Saúde"]);
+	});
+});
