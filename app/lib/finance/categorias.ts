@@ -26,8 +26,8 @@ export function ehSaida(acao: TransacaoAcao): boolean {
 // Categorias auto-preenchidas para transferência/pagamento de fatura — não são
 // "gasto" no sentido de categoria de despesa. Espelha
 // CATEGORIAS_OCULTAS_DO_RESUMO no backend (dashboard/domain/resumo-mensal.ts),
-// que no top 5 do mês também oculta "Fatura"/"Faturas" (pagamento de fatura
-// não é gasto novo); aqui, no ranking da semana, o conjunto segue o mesmo.
+// dono da exclusão no top 5 do mês (pagamento de fatura não é gasto novo).
+// Aqui o conjunto só é aplicado ao ranking da semana, calculado no cliente.
 // Comparação normalizada (sem espaços nas pontas, minúsculas, sem acentos):
 // classificacao_1 é texto livre e já foi gravado em maiúsculas (ex.: "BABYS",
 // "FATURA") — match exato deixava variantes escaparem para os rankings.
@@ -44,16 +44,6 @@ const CATEGORIAS_OCULTAS = new Set(["transferencia", "cartao", "fatura", "fatura
 
 export function ehCategoriaOculta(nome: string | null | undefined): boolean {
 	return CATEGORIAS_OCULTAS.has(normalizarCategoria(nome));
-}
-
-/**
- * Filtro defensivo para o top 5 do mês vindo do backend: remove categorias
- * ocultas (Fatura/Faturas etc.) mesmo se o deploy do backend ainda não tiver
- * a exclusão — nesse caso podem sobrar 4 itens até o back preencher o 5º,
- * o que é preferível a mostrar "Fatura" no ranking.
- */
-export function filtrarCategoriasOcultas<T extends { nome: string }>(categorias: readonly T[]): T[] {
-	return categorias.filter((categoria) => !ehCategoriaOculta(categoria.nome));
 }
 
 export interface CategoriaResumo {

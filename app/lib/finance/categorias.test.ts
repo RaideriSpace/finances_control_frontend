@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Transacao } from "../types/transacao.type";
-import { agruparCategorias, filtrarCategoriasOcultas } from "./categorias";
+import { agruparCategorias } from "./categorias";
 
 function transacao(overrides: Partial<Transacao>): Transacao {
 	return {
@@ -50,18 +50,3 @@ describe("agruparCategorias", () => {
 	});
 });
 
-describe("filtrarCategoriasOcultas", () => {
-	it("remove Fatura/Faturas (qualquer caixa) do top 5 vindo do backend", () => {
-		const resultado = filtrarCategoriasOcultas([
-			{ nome: "FATURA", valor: 999 },
-			{ nome: "Casa", valor: 100 },
-			{ nome: "Faturas", valor: 90 },
-			{ nome: "Mercado", valor: 80 },
-		]);
-
-		expect(resultado).toEqual([
-			{ nome: "Casa", valor: 100 },
-			{ nome: "Mercado", valor: 80 },
-		]);
-	});
-});
