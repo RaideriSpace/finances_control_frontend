@@ -28,7 +28,33 @@ export function ehSaida(acao: TransacaoAcao): boolean {
 // CATEGORIAS_OCULTAS_DO_RESUMO no backend (dashboard/domain/resumo-mensal.ts),
 // que no top 5 do mês também oculta "Fatura"/"Faturas" (pagamento de fatura
 // não é gasto novo); aqui, no ranking da semana, o conjunto segue o mesmo.
-const CATEGORIAS_OCULTAS = new Set(["Transferência", "Cartão", "Fatura", "Faturas"]);
+// Comparação normalizada (sem espaços nas pontas, minúsculas, sem acentos):
+// classificacao_1 é texto livre e já foi gravado em maiúsculas (ex.: "BABYS",
+// "FATURA") — match exato deixava variantes escaparem para os rankings.
+// Espelha normalizarCategoria do backend (dashboard/domain/resumo-mensal.ts).
+export function normalizarCategoria(nome: string | null | undefined): string {
+	return (nome ?? "")
+		.trim()
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "");
+}
+
+const CATEGORIAS_OCULTAS = new Set(["transferencia", "cartao", "fatura", "faturas"]);
+
+export function ehCategoriaOculta(nome: string | null | undefined): boolean {
+	return CATEGORIAS_OCULTAS.has(normalizarCategoria(nome));
+}
+
+/**
+ * Filtro defensivo para o top 5 do mês vindo do backend: remove categorias
+ * ocultas (Fatura/Faturas etc.) mesmo se o deploy do backend ainda não tiver
+ * a exclusão — nesse caso podem sobrar 4 itens até o back preencher o 5º,
+ * o que é preferível a mostrar "Fatura" no ranking.
+ */
+export function filtrarCategoriasOcultas<T extends { nome: string }>(categorias: readonly T[]): T[] {
+	return categorias.filter((categoria) => !ehCategoriaOculta(categoria.nome));
+}
 
 export interface CategoriaResumo {
 	nome: string;
@@ -46,7 +72,7 @@ export function agruparCategorias(transacoes: readonly Transacao[], top = 5): Ca
 	const categorias = new Map<string, number>();
 	for (const transacao of transacoes) {
 		if (!ehSaida(transacao.acao)) continue;
-		if (CATEGORIAS_OCULTAS.has(transacao.classificacao_1)) continue;
+		if (ehCategoriaOculta(transacao.classificacao_1)) continue;
 		const nome = transacao.classificacao_1 || "Sem categoria";
 		categorias.set(nome, (categorias.get(nome) ?? 0) + transacao.valor);
 	}

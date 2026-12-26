@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Transacao } from "../types/transacao.type";
-import { agruparCategorias } from "./categorias";
+import { agruparCategorias, filtrarCategoriasOcultas } from "./categorias";
 
 function transacao(overrides: Partial<Transacao>): Transacao {
 	return {
@@ -35,5 +35,33 @@ describe("agruparCategorias", () => {
 		]);
 
 		expect(resultado.map((c) => c.nome)).toEqual(["Casa", "Mercado", "Transporte", "Lazer", "Saúde"]);
+	});
+
+	it("oculta variantes de caixa/espaço/acento (FATURA, ' fatura ', TRANSFERENCIA, cartao)", () => {
+		const resultado = agruparCategorias([
+			transacao({ classificacao_1: "FATURA", acao: "pagamento", valor: 1000 }),
+			transacao({ classificacao_1: " fatura ", acao: "pagamento", valor: 900 }),
+			transacao({ classificacao_1: "TRANSFERENCIA", acao: "transferência", valor: 800 }),
+			transacao({ classificacao_1: "cartao", acao: "pagamento", valor: 700 }),
+			transacao({ classificacao_1: "Casa", valor: 100 }),
+		]);
+
+		expect(resultado.map((c) => c.nome)).toEqual(["Casa"]);
+	});
+});
+
+describe("filtrarCategoriasOcultas", () => {
+	it("remove Fatura/Faturas (qualquer caixa) do top 5 vindo do backend", () => {
+		const resultado = filtrarCategoriasOcultas([
+			{ nome: "FATURA", valor: 999 },
+			{ nome: "Casa", valor: 100 },
+			{ nome: "Faturas", valor: 90 },
+			{ nome: "Mercado", valor: 80 },
+		]);
+
+		expect(resultado).toEqual([
+			{ nome: "Casa", valor: 100 },
+			{ nome: "Mercado", valor: 80 },
+		]);
 	});
 });

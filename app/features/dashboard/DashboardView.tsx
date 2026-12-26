@@ -6,7 +6,7 @@ import { IoArrowForward, IoCard, IoChevronBack, IoChevronForward, IoWallet } fro
 import { DashboardResumo } from "@/app/lib/types/dashboard.type";
 import { Transacao } from "@/app/lib/types/transacao.type";
 import { formatarData, formatarMoeda } from "@/app/lib/format";
-import { agruparCategorias } from "@/app/lib/finance/categorias";
+import { agruparCategorias, filtrarCategoriasOcultas } from "@/app/lib/finance/categorias";
 import { inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas, transacoesDaSemana } from "@/app/lib/finance/data-local";
 import { DashboardService } from "@/app/lib/api/dashboard.service";
 import { CARTAO_LABELS, CARTAO_BORDER_CLASSES } from "@/app/lib/finance/contas";
@@ -21,10 +21,13 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 
 	// Top 5 categorias navega entre meses sem recarregar a home: o mês
 	// inicial é o do resumo vindo do servidor e os demais vêm do mesmo
-	// endpoint (dashboard/mensal?mes=YYYY-MM), que já exclui Fatura/Faturas
-	// antes do corte em 5. Não navega para o futuro.
+	// endpoint (dashboard/mensal?mes=YYYY-MM), que exclui Fatura/Faturas
+	// antes do corte em 5. filtrarCategoriasOcultas é defesa extra no
+	// cliente (deploy do backend atrasado / caixa diferente no banco):
+	// "Fatura" some da tela mesmo que o back ainda a mande. Não navega
+	// para o futuro.
 	const [mesTop5, setMesTop5] = useState(resumo.mes);
-	const [categoriasTop5, setCategoriasTop5] = useState(resumo.categorias);
+	const [categoriasTop5, setCategoriasTop5] = useState(() => filtrarCategoriasOcultas(resumo.categorias));
 	const [carregandoTop5, setCarregandoTop5] = useState(false);
 	const [erroTop5, setErroTop5] = useState(false);
 	const maiorCategoria = categoriasTop5[0]?.valor ?? 1;
@@ -38,7 +41,7 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 		try {
 			const resumoMes = await DashboardService.obterResumoMensal(novoMes);
 			setMesTop5(novoMes);
-			setCategoriasTop5(resumoMes.categorias);
+			setCategoriasTop5(filtrarCategoriasOcultas(resumoMes.categorias));
 		} catch {
 			setErroTop5(true);
 		} finally {
