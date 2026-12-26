@@ -29,3 +29,19 @@ export function transacoesDaSemana(transacoes: readonly Transacao[], referencia:
 		return data >= inicio && data < fim;
 	});
 }
+
+/** Mês de `referencia` em "YYYY-MM" (hora local). */
+export function mesDe(referencia: Date): string {
+	return `${referencia.getFullYear()}-${String(referencia.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Soma `delta` meses a um mês "YYYY-MM", virando o ano quando precisa. */
+export function somarMeses(mes: string, delta: number): string {
+	const [ano, mesNumero] = mes.split("-").map(Number);
+	return mesDe(new Date(ano, mesNumero - 1 + delta, 1));
+}
+
+/** Rótulo de um mês "YYYY-MM" em pt-BR, ex.: "dezembro de 2026". */
+export function rotuloMes(mes: string): string {
+	return new Date(`${mes}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+}

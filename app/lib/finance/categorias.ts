@@ -24,8 +24,10 @@ export function ehSaida(acao: TransacaoAcao): boolean {
 }
 
 // Categorias auto-preenchidas para transferência/pagamento de fatura — não são
-// "gasto" no sentido de categoria de despesa. Mantido igual a
-// CATEGORIAS_OCULTAS_DO_RESUMO no backend (dashboard/domain/resumo-mensal.ts).
+// "gasto" no sentido de categoria de despesa. Espelha
+// CATEGORIAS_OCULTAS_DO_RESUMO no backend (dashboard/domain/resumo-mensal.ts),
+// que no top 5 do mês também oculta "Fatura"/"Faturas" (pagamento de fatura
+// não é gasto novo); aqui, no ranking da semana, o conjunto segue o mesmo.
 const CATEGORIAS_OCULTAS = new Set(["Transferência", "Cartão"]);
 
 export interface CategoriaResumo {

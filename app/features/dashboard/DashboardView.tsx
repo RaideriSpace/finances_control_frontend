@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { IoArrowForward, IoCard, IoWallet } from "react-icons/io5";
+import { IoArrowForward, IoCard, IoChevronBack, IoChevronForward, IoWallet } from "react-icons/io5";
 import { DashboardResumo } from "@/app/lib/types/dashboard.type";
 import { Transacao } from "@/app/lib/types/transacao.type";
 import { formatarData, formatarMoeda } from "@/app/lib/format";
 import { agruparCategorias } from "@/app/lib/finance/categorias";
-import { transacoesDaSemana } from "@/app/lib/finance/data-local";
+import { mesDe, rotuloMes, somarMeses, transacoesDaSemana } from "@/app/lib/finance/data-local";
+import { DashboardService } from "@/app/lib/api/dashboard.service";
 import { CARTAO_LABELS, CARTAO_BORDER_CLASSES } from "@/app/lib/finance/contas";
 import { DashboardCards } from "./DashboardCards";
 
@@ -16,8 +17,34 @@ function valorLancamento(acao: string) {
 }
 
 export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo; transacoes: Transacao[] }) {
-	const mesLabel = new Date(`${resumo.mes}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-	const maiorCategoria = resumo.categorias[0]?.valor ?? 1;
+	const mesLabel = rotuloMes(resumo.mes);
+
+	// Top 5 categorias navega entre meses sem recarregar a home: o mês
+	// inicial é o do resumo vindo do servidor e os demais vêm do mesmo
+	// endpoint (dashboard/mensal?mes=YYYY-MM), que já exclui Fatura/Faturas
+	// antes do corte em 5. Não navega para o futuro.
+	const [mesTop5, setMesTop5] = useState(resumo.mes);
+	const [categoriasTop5, setCategoriasTop5] = useState(resumo.categorias);
+	const [carregandoTop5, setCarregandoTop5] = useState(false);
+	const [erroTop5, setErroTop5] = useState(false);
+	const maiorCategoria = categoriasTop5[0]?.valor ?? 1;
+	const podeAvancarTop5 = mesTop5 < mesDe(new Date());
+
+	async function navegarTop5(delta: number) {
+		const novoMes = somarMeses(mesTop5, delta);
+		if (carregandoTop5 || novoMes > mesDe(new Date())) return;
+		setCarregandoTop5(true);
+		setErroTop5(false);
+		try {
+			const resumoMes = await DashboardService.obterResumoMensal(novoMes);
+			setMesTop5(novoMes);
+			setCategoriasTop5(resumoMes.categorias);
+		} catch {
+			setErroTop5(true);
+		} finally {
+			setCarregandoTop5(false);
+		}
+	}
 
 	const categoriasSemana = useMemo(() => agruparCategorias(transacoesDaSemana(transacoes, new Date())), [transacoes]);
 	const maiorCategoriaSemana = categoriasSemana[0]?.valor ?? 1;
@@ -46,12 +73,32 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 								<p className="text-xs font-bold uppercase tracking-widest text-primary-ex-light">Onde o dinheiro foi</p>
 								<h2 className="mt-xs text-xl font-bold">Top 5 categorias</h2>
 							</div>
-							<span className="text-xs text-auxiliary2-light">{mesLabel}</span>
+							<div className="flex items-center gap-xs">
+								<button
+									type="button"
+									aria-label="Mês anterior"
+									disabled={carregandoTop5}
+									onClick={() => navegarTop5(-1)}
+									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
+									<IoChevronBack />
+								</button>
+								<span className="min-w-[7.5rem] text-center text-xs capitalize text-auxiliary2-light">{rotuloMes(mesTop5)}</span>
+								<button
+									type="button"
+									aria-label="Próximo mês"
+									disabled={carregandoTop5 || !podeAvancarTop5}
+									onClick={() => navegarTop5(1)}
+									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
+									<IoChevronForward />
+								</button>
+							</div>
 						</div>
-						<div className="space-y-s">
-							{resumo.categorias.length === 0 ?
+						<div className="space-y-s" aria-busy={carregandoTop5}>
+							{erroTop5 ?
+								<p className="text-sm text-negative">Não foi possível carregar as categorias desse mês.</p>
+							: categoriasTop5.length === 0 ?
 								<p className="text-sm text-auxiliary2-light">Nenhum gasto registrado neste mês.</p>
-							:	resumo.categorias.map((categoria) => (
+							:	categoriasTop5.map((categoria) => (
 									<div key={categoria.nome}>
 										<div className="mb-[3px] flex justify-between gap-s text-sm">
 											<span className="truncate text-auxiliary2-ex-light">{categoria.nome}</span>
