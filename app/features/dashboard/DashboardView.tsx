@@ -6,9 +6,8 @@ import { IoArrowForward, IoCard, IoChevronBack, IoChevronForward, IoWallet } fro
 import { DashboardResumo } from "@/app/lib/types/dashboard.type";
 import { Transacao } from "@/app/lib/types/transacao.type";
 import { formatarData, formatarMoeda } from "@/app/lib/format";
-import { agruparCategorias } from "@/app/lib/finance/categorias";
+import { agruparCategorias, topCategoriasDoMes } from "@/app/lib/finance/categorias";
 import { inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas, transacoesDaSemana } from "@/app/lib/finance/data-local";
-import { DashboardService } from "@/app/lib/api/dashboard.service";
 import { CARTAO_LABELS, CARTAO_BORDER_CLASSES } from "@/app/lib/finance/contas";
 import { DashboardCards } from "./DashboardCards";
 
@@ -19,33 +18,24 @@ function valorLancamento(acao: string) {
 export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo; transacoes: Transacao[] }) {
 	const mesLabel = rotuloMes(resumo.mes);
 
-	// Top 5 categorias navega entre meses sem recarregar a home: o mês
-	// inicial é o do resumo vindo do servidor e os demais vêm do mesmo
-	// endpoint (dashboard/mensal?mes=YYYY-MM). A exclusão de Fatura/Faturas
-	// (antes do corte em 5) mora só no backend
-	// (dashboard/domain/resumo-mensal.ts) — fonte única da regra, sem
-	// filtro duplicado no cliente. Não navega para o futuro.
+	// Top 5 categorias é calculado no cliente a partir das transações que a
+	// home já carrega (listarTodas): topCategoriasDoMes exclui
+	// Fatura/Faturas/Transferência/Cartão (normalizado) antes do corte em 5,
+	// então a 6ª categoria preenche e ele não vira top 4. A exclusão mora no
+	// frontend (decisão do Lucas em 26/12/2026, após atraso do deploy do
+	// backend); a cópia da regra no backend ficou redundante/inofensiva.
+	// Navegar entre meses só refiltra localmente, sem fetch. Não navega para
+	// o futuro.
 	const [mesTop5, setMesTop5] = useState(resumo.mes);
-	const [categoriasTop5, setCategoriasTop5] = useState(resumo.categorias);
-	const [carregandoTop5, setCarregandoTop5] = useState(false);
-	const [erroTop5, setErroTop5] = useState(false);
+	const categoriasTop5 = useMemo(() => topCategoriasDoMes(transacoes, mesTop5), [transacoes, mesTop5]);
 	const maiorCategoria = categoriasTop5[0]?.valor ?? 1;
 	const podeAvancarTop5 = mesTop5 < mesDe(new Date());
 
-	async function navegarTop5(delta: number) {
-		const novoMes = somarMeses(mesTop5, delta);
-		if (carregandoTop5 || novoMes > mesDe(new Date())) return;
-		setCarregandoTop5(true);
-		setErroTop5(false);
-		try {
-			const resumoMes = await DashboardService.obterResumoMensal(novoMes);
-			setMesTop5(novoMes);
-			setCategoriasTop5(resumoMes.categorias);
-		} catch {
-			setErroTop5(true);
-		} finally {
-			setCarregandoTop5(false);
-		}
+	function navegarTop5(delta: number) {
+		setMesTop5((atual) => {
+			const novoMes = somarMeses(atual, delta);
+			return novoMes > mesDe(new Date()) ? atual : novoMes;
+		});
 	}
 
 	// Categorias da semana navega entre semanas no cliente: a home já carrega
@@ -95,7 +85,6 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 								<button
 									type="button"
 									aria-label="Mês anterior"
-									disabled={carregandoTop5}
 									onClick={() => navegarTop5(-1)}
 									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
 									<IoChevronBack />
@@ -104,17 +93,15 @@ export function DashboardView({ resumo, transacoes }: { resumo: DashboardResumo;
 								<button
 									type="button"
 									aria-label="Próximo mês"
-									disabled={carregandoTop5 || !podeAvancarTop5}
+									disabled={!podeAvancarTop5}
 									onClick={() => navegarTop5(1)}
 									className="flex h-7 w-7 items-center justify-center rounded-s border border-dark-light text-auxiliary2-light transition-colors hover:border-primary-light hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
 									<IoChevronForward />
 								</button>
 							</div>
 						</div>
-						<div className="space-y-s" aria-busy={carregandoTop5}>
-							{erroTop5 ?
-								<p className="text-sm text-negative">Não foi possível carregar as categorias desse mês.</p>
-							: categoriasTop5.length === 0 ?
+						<div className="space-y-s">
+							{categoriasTop5.length === 0 ?
 								<p className="text-sm text-auxiliary2-light">Nenhum gasto registrado neste mês.</p>
 							:	categoriasTop5.map((categoria) => (
 									<div key={categoria.nome}>

@@ -24,10 +24,13 @@ export function ehSaida(acao: TransacaoAcao): boolean {
 }
 
 // Categorias auto-preenchidas para transferência/pagamento de fatura — não são
-// "gasto" no sentido de categoria de despesa. Espelha
-// CATEGORIAS_OCULTAS_DO_RESUMO no backend (dashboard/domain/resumo-mensal.ts),
-// dono da exclusão no top 5 do mês (pagamento de fatura não é gasto novo).
-// Aqui o conjunto só é aplicado ao ranking da semana, calculado no cliente.
+// "gasto" no sentido de categoria de despesa (pagamento de fatura não é gasto
+// novo). A exclusão dos rankings da home (top 5 do mês e categorias da
+// semana) mora aqui no frontend, calculada a partir das transações que a
+// home já carrega — decisão do Lucas em 26/12/2026, depois que o deploy do
+// backend atrasou e "Fatura" voltou a aparecer no top 5. A cópia da regra no
+// backend (CATEGORIAS_OCULTAS_DO_RESUMO em dashboard/domain/resumo-mensal.ts)
+// ficou redundante/inofensiva: a home não usa mais o "categorias" de lá.
 // Comparação normalizada (sem espaços nas pontas, minúsculas, sem acentos):
 // classificacao_1 é texto livre e já foi gravado em maiúsculas (ex.: "BABYS",
 // "FATURA") — match exato deixava variantes escaparem para os rankings.
@@ -70,4 +73,18 @@ export function agruparCategorias(transacoes: readonly Transacao[], top = 5): Ca
 		.map(([nome, valor]) => ({ nome, valor }))
 		.sort((a, b) => b.valor - a.valor)
 		.slice(0, top);
+}
+
+/**
+ * Top 5 categorias de um mês ("YYYY-MM"), calculado no cliente a partir das
+ * transações que a home já carrega (listarTodas). Mesma semântica do cálculo
+ * que o backend fazia em dashboard/domain/resumo-mensal.ts: o mês é o de
+ * data_pagamento (com fallback para data_inicio), só ações de saída, débito
+ * e crédito somados, categorias ocultas (Fatura/Faturas/Transferência/
+ * Cartão, normalizadas) excluídas ANTES do corte em 5 — assim a 6ª categoria
+ * preenche o top 5 em vez de ele virar top 4.
+ */
+export function topCategoriasDoMes(transacoes: readonly Transacao[], mes: string): CategoriaResumo[] {
+	const doMes = transacoes.filter((transacao) => (transacao.data_pagamento ?? transacao.data_inicio).startsWith(mes));
+	return agruparCategorias(doMes, 5);
 }
