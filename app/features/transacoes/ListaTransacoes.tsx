@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Transacao, TransacaoCartao } from "@/app/lib/types/transacao.type";
 import { formatarMoeda, formatarData } from "@/app/lib/format";
 import { ehEntrada } from "@/app/lib/finance/categorias";
+import { calcularResumoTransacoes } from "@/app/lib/finance/resumo-transacoes";
+import { ResumoLancamentos } from "./ResumoLancamentos";
 import { IoSearch, IoFilter, IoClose, IoCalendar, IoCard, IoWallet } from "react-icons/io5";
 import { FaEdit } from "react-icons/fa";
 import { FaTrashCan } from "react-icons/fa6";
@@ -97,15 +99,9 @@ export function ListaTransacoes({ initialData }: ListaTransacoesProps) {
 		return [...grupos.entries()].map(([dia, itens]) => ({ dia, itens }));
 	}, [transacoesFiltradas]);
 
-	// Resumo compacto (big numbers) dos lançamentos atualmente filtrados —
-	// versão resumida dos cards da home, recalculada a cada filtro/busca.
-	// Entrada/saída seguem a categorização canônica (ehEntrada), igual ao
-	// sinal +/- exibido em cada linha da lista.
-	const resumoFiltrado = useMemo(() => {
-		const entradas = transacoesFiltradas.reduce((acc, t) => (ehEntrada(t.acao) ? acc + t.valor : acc), 0);
-		const saidas = transacoesFiltradas.reduce((acc, t) => (!ehEntrada(t.acao) ? acc + t.valor : acc), 0);
-		return { entradas, saidas, saldo: entradas - saidas };
-	}, [transacoesFiltradas]);
+	// Resumo compacto (big numbers) dos lançamentos atualmente filtrados,
+	// recalculado a cada filtro/busca. Cálculo em app/lib/finance.
+	const resumoFiltrado = useMemo(() => calcularResumoTransacoes(transacoesFiltradas), [transacoesFiltradas]);
 
 	const selectClass =
 		"bg-dark-dark border border-dark-light rounded-s px-s py-xs text-xs font-semibold text-auxiliary2-ex-light focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors cursor-pointer";
@@ -147,25 +143,7 @@ export function ListaTransacoes({ initialData }: ListaTransacoesProps) {
 				</div>
 
 				{/* ===== RESUMO COMPACTO (BIG NUMBERS DO FILTRO ATUAL) ===== */}
-				<section aria-label="Resumo dos lançamentos filtrados" className="grid grid-cols-3 gap-s sm:gap-m">
-					<article className="card relative overflow-hidden !p-s sm:!p-m">
-						<div className="absolute top-0 left-0 w-full h-1 bg-primary" />
-						<p className="text-[10px] font-bold uppercase tracking-widest text-primary-ex-light">Entradas</p>
-						<p className="mt-xs text-lg sm:text-2xl font-bold tabular-nums text-positive break-all">{formatarMoeda(resumoFiltrado.entradas)}</p>
-					</article>
-					<article className="card relative overflow-hidden !p-s sm:!p-m">
-						<div className="absolute top-0 left-0 w-full h-1 bg-secondary" />
-						<p className="text-[10px] font-bold uppercase tracking-widest text-secondary-ex-light">Saídas</p>
-						<p className="mt-xs text-lg sm:text-2xl font-bold tabular-nums text-negative break-all">-{formatarMoeda(resumoFiltrado.saidas)}</p>
-					</article>
-					<article className="card relative overflow-hidden !p-s sm:!p-m">
-						<div className="absolute top-0 left-0 w-full h-1 bg-tertiary" />
-						<p className="text-[10px] font-bold uppercase tracking-widest text-tertiary-ex-light">Saldo</p>
-						<p className={`mt-xs text-lg sm:text-2xl font-bold tabular-nums break-all ${resumoFiltrado.saldo >= 0 ? "text-positive" : "text-negative"}`}>
-							{formatarMoeda(resumoFiltrado.saldo)}
-						</p>
-					</article>
-				</section>
+				<ResumoLancamentos resumo={resumoFiltrado} />
 
 				{/* ===== FILTROS ===== */}
 				<div className="bg-dark border border-dark-light rounded-m p-s flex flex-wrap gap-s items-center">
