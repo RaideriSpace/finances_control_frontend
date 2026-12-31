@@ -5,6 +5,7 @@ import { TransacoesService } from "@/app/lib/api/transacoes.service";
 import { Transacao, TransacaoAcao, TransacaoCartao, TransacaoPayload, TransacaoTipo } from "@/app/lib/types/transacao.type";
 import { IoCard, IoWallet, IoPricetag, IoStorefront, IoCalendar, IoCash, IoLayers, IoArrowForward } from "react-icons/io5";
 import { useToast } from "@/app/components/ToastProvider";
+import { hojeISO } from "@/app/lib/finance/data-local";
 
 interface FormularioTransacaoProps {
 	onSuccess: () => void;
@@ -153,6 +154,7 @@ function ValorDataFields({ valor, data, onValorChange, onDataChange }: ValorData
 }
 
 function estadoInicial(initialData?: Transacao): FormularioTransacaoState {
+	const hoje = hojeISO();
 	return {
 		compra: initialData?.compra || "",
 		local: initialData?.local || "",
@@ -165,8 +167,8 @@ function estadoInicial(initialData?: Transacao): FormularioTransacaoState {
 		parcelamento: initialData?.parcelamento || 1,
 		parcela: initialData?.parcela || 1,
 		valor: initialData?.valor || "",
-		data_inicio: initialData?.data_inicio ? initialData.data_inicio.split("T")[0] : new Date().toISOString().split("T")[0],
-		data_pagamento: initialData?.data_pagamento ? initialData.data_pagamento.split("T")[0] : new Date().toISOString().split("T")[0],
+		data_inicio: initialData?.data_inicio ? initialData.data_inicio.split("T")[0] : hoje,
+		data_pagamento: initialData?.data_pagamento ? initialData.data_pagamento.split("T")[0] : hoje,
 	};
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas } from "./data-local";
+import { hojeISO, inicioDaSemana, mesDe, rotuloMes, rotuloSemana, somarMeses, somarSemanas } from "./data-local";
 
 describe("mesDe", () => {
 	it("formata ano-mês com zero à esquerda", () => {
@@ -48,5 +48,17 @@ describe("rotuloSemana", () => {
 		expect(rotuloSemana(inicioDaSemana(new Date(2026, 11, 30)))).toBe(
 			"27 de dezembro de 2026 – 2 de janeiro de 2027",
 		);
+	});
+});
+
+describe("hojeISO", () => {
+	it("ainda é o mesmo dia entre 21h e 23h59 em UTC-3 (não vira como o toISOString em UTC)", () => {
+		expect(hojeISO(new Date("2026-12-30T21:00:00-03:00"))).toBe("2026-12-30");
+		expect(hojeISO(new Date("2026-12-30T23:59:59-03:00"))).toBe("2026-12-30");
+	});
+
+	it("vira o dia à meia-noite em UTC-3", () => {
+		expect(hojeISO(new Date("2026-12-31T00:00:00-03:00"))).toBe("2026-12-31");
+		expect(hojeISO(new Date("2027-01-01T00:00:00-03:00"))).toBe("2027-01-01");
 	});
 });

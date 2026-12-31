@@ -64,3 +64,20 @@ export function rotuloSemana(referencia: Date): string {
 	}
 	return `${diaMesAno(inicio)} – ${diaMesAno(fim)}`;
 }
+
+/**
+ * Data de hoje em "YYYY-MM-DD" no fuso America/Sao_Paulo (UTC-3), para
+ * preencher o campo de data dos lançamentos. Não usar
+ * `new Date().toISOString().split("T")[0]`: toISOString é UTC, então a
+ * partir das 21h (UTC-3) ele já devolve o dia seguinte.
+ */
+export function hojeISO(referencia: Date = new Date()): string {
+	const partes = new Intl.DateTimeFormat("en-US", {
+		timeZone: "America/Sao_Paulo",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).formatToParts(referencia);
+	const valor = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? "";
+	return `${valor("year")}-${valor("month")}-${valor("day")}`;
+}

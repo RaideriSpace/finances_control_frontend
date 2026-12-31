@@ -9,6 +9,7 @@ import { RecorrenciasService } from "@/app/lib/api/recorrencias.service";
 import { useToast } from "@/app/components/ToastProvider";
 import { useConfirm } from "@/app/components/ConfirmDialog";
 import { ehEntrada } from "@/app/lib/finance/categorias";
+import { hojeISO } from "@/app/lib/finance/data-local";
 import { formatarMoeda } from "@/app/lib/format";
 import { Modal } from "@/app/components/Modal";
 
@@ -54,7 +55,7 @@ export function ModalContasRecorrentes({ isOpen, onClose, onSuccess }: ModalCont
 	// Campos de confirmação do lançamento
 	const [valor, setValor] = useState("");
 	const [cartao, setCartao] = useState<TransacaoCartao>("picpay");
-	const [dataInicio, setDataInicio] = useState(new Date().toISOString().split("T")[0]);
+	const [dataInicio, setDataInicio] = useState(hojeISO());
 	const [enviando, setEnviando] = useState(false);
 
 	// Form de cadastro de nova recorrência
@@ -107,7 +108,7 @@ export function ModalContasRecorrentes({ isOpen, onClose, onSuccess }: ModalCont
 			setSelectedId(null);
 			setValor("");
 			setCartao("picpay");
-			setDataInicio(new Date().toISOString().split("T")[0]);
+			setDataInicio(hojeISO());
 			setCadastrando(false);
 			resetFormNovaRecorrencia();
 		});
